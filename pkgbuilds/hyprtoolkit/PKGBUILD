@@ -1,0 +1,41 @@
+pkgname=hyprtoolkit
+pkgver=0.8.0.r4.gee5b06b
+pkgrel=1
+pkgdesc='A modern C++ Wayland-native GUI toolkit'
+arch=(x86_64 aarch64)
+url="https://github.com/hyprwm/$pkgname"
+license=(BSD-3-Clause)
+depends=(libgcc 'libstdc++' glibc
+         abseil-cpp
+         aquamarine libaquamarine.so
+         cairo libcairo.so
+         glib2 libglib-2.0.so
+         hyprgraphics libhyprgraphics.so
+         hyprlang libhyprlang.so
+         hyprutils libhyprutils.so
+         iniparser libiniparser.so
+         libdrm
+         libglvnd libEGL.so libOpenGL.so
+         libxkbcommon libxkbcommon.so
+         mesa
+         pango libpango-1.0.so
+         pixman libpixman-1.so
+         wayland libwayland-client.so)
+makedepends=(cmake git ninja hyprwayland-scanner wayland-protocols)
+provides=(libhyprtoolkit.so)
+_commit=ee5b06bdf4f81295ba07fdf66f92bbb768ddd682
+source=("$pkgname::git+$url.git#commit=$_commit")
+sha256sums=('SKIP')
+
+build() {
+  cmake -S "$pkgname" -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_SKIP_RPATH=ON
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm0644 "$pkgname/LICENSE" -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

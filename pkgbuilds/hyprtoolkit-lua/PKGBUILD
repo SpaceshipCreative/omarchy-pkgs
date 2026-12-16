@@ -1,0 +1,29 @@
+pkgname=hyprtoolkit-lua
+pkgver=0.1.0.r2.g71f36ad
+pkgrel=1
+pkgdesc='Hyprtoolkit Lua bindings'
+arch=(x86_64 aarch64)
+url="https://github.com/hyprwm/$pkgname"
+license=(BSD-3-Clause)
+depends=(libgcc 'libstdc++' glibc
+         hyprtoolkit libhyprtoolkit.so
+         libdrm
+         lua)
+makedepends=(cmake git ninja)
+provides=(libhyprtoolkit-lua.so)
+_commit=71f36adbbc6a7bde43b662d0db268f06ed5b14bf
+source=("$pkgname::git+$url.git#commit=$_commit")
+sha256sums=('SKIP')
+
+build() {
+  cmake -S "$pkgname" -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DBUILD_TESTING=OFF
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm0644 "$pkgname/LICENSE" -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

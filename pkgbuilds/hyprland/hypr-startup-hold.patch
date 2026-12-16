@@ -20,9 +20,11 @@ patch.
 
 Not yet upstream.
 
---- a/src/config/values/ConfigValues.cpp
-+++ b/src/config/values/ConfigValues.cpp
-@@ -601,6 +601,11 @@ std::vector<SP<IValue>> Values::getConfigValues() {
+diff --git i/src/config/values/ConfigValues.cpp w/src/config/values/ConfigValues.cpp
+index f4a7ebea7..e5cb19ec7 100644
+--- i/src/config/values/ConfigValues.cpp
++++ w/src/config/values/ConfigValues.cpp
+@@ -615,6 +615,11 @@ std::vector<SP<IValue>> Values::getConfigValues() {
          MS<Bool>("misc:disable_hyprland_guiutils_check", "disable the warning if hyprland-guiutils is missing", false),
          MS<Bool>("misc:disable_watchdog_warning", "whether to disable the warning about not using start-hyprland.", false),
          MS<Int>("misc:lockdead_screen_delay", "the delay in ms after the lockdead screen appears.", 1000, {.min = 0, .max = 5000}),
@@ -34,9 +36,11 @@ Not yet upstream.
          MS<Bool>("misc:enable_anr_dialog", "whether to enable the ANR (app not responding) dialog when your apps hang", true),
          MS<Int>("misc:anr_missed_pings", "number of missed pings before showing the ANR dialog", 5, {.min = 1, .max = 20}),
          MS<Bool>("misc:screencopy_force_8b", "forces 8 bit screencopy", true),
---- a/src/render/Renderer.cpp
-+++ b/src/render/Renderer.cpp
-@@ -54,6 +54,7 @@
+diff --git i/src/render/Renderer.cpp w/src/render/Renderer.cpp
+index aed4bbb6f..151b044cb 100644
+--- i/src/render/Renderer.cpp
++++ w/src/render/Renderer.cpp
+@@ -57,6 +57,7 @@
  #include "scene/MonitorScene.hpp"
  #include "scene/SceneSelection.hpp"
  #include "SceneResources.hpp"
@@ -44,7 +48,7 @@ Not yet upstream.
  #include "../debug/log/Logger.hpp"
  #include "../protocols/ColorManagement.hpp"
  #include "../protocols/types/ContentType.hpp"
-@@ -2296,9 +2297,14 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
+@@ -2320,9 +2321,14 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
          if (once) {
              Event::bus()->m_events.start.emit();
              once = false;
@@ -59,15 +63,18 @@ Not yet upstream.
      if (pMonitor->m_scheduledRecalc) {
          pMonitor->m_scheduledRecalc = false;
          if (pMonitor->m_activeWorkspace) // might be missing (mirror)
+diff --git i/src/render/StartupHold.cpp w/src/render/StartupHold.cpp
+new file mode 100644
+index 000000000..8f3adb4e7
 --- /dev/null
-+++ b/src/render/StartupHold.cpp
++++ w/src/render/StartupHold.cpp
 @@ -0,0 +1,79 @@
 +#include "StartupHold.hpp"
 +#include "Renderer.hpp"
 +#include "../config/ConfigValue.hpp"
 +#include "../debug/log/Logger.hpp"
 +#include "../desktop/view/LayerSurface.hpp"
-+#include "../managers/eventLoop/EventLoopManager.hpp"
++#include "../eventLoop/EventLoopManager.hpp"
 +#include "../output/Monitor.hpp"
 +#include "../state/MonitorState.hpp"
 +
@@ -95,8 +102,8 @@ Not yet upstream.
 +
 +    m_level     = LEVEL - LEVELS.begin();
 +    m_namespace = SPEC.substr(COLON + 1);
-+    m_timeout   = makeShared<CEventLoopTimer>(std::chrono::milliseconds(*PTIMEOUT), [this](auto, auto) { timeOut(); }, nullptr);
-+    g_pEventLoopManager->addTimer(m_timeout);
++    m_timeout   = makeShared<EventLoop::CEventLoopTimer>(std::chrono::milliseconds(*PTIMEOUT), [this](auto, auto) { timeOut(); }, nullptr);
++    EventLoop::mgr()->addTimer(m_timeout);
 +
 +    LOG(Log::DEBUG, "Startup hold: monitors keep the picture from before us until the {} layer {} is mapped and opaque, {} ms at most", *LEVEL, m_namespace, *PTIMEOUT);
 +}
@@ -129,7 +136,7 @@ Not yet upstream.
 +            continue;
 +
 +        LOG(Log::DEBUG, "Startup hold timed out on {}", m->m_name);
-+        g_pHyprRenderer->damageMonitor(m);
++        Render::renderer()->damageMonitor(m);
 +        m->scheduleFrame();
 +    }
 +
@@ -141,9 +148,12 @@ Not yet upstream.
 +    static UP<CStartupHold> hold = makeUnique<CStartupHold>();
 +    return hold;
 +}
+diff --git i/src/render/StartupHold.hpp w/src/render/StartupHold.hpp
+new file mode 100644
+index 000000000..71b398717
 --- /dev/null
-+++ b/src/render/StartupHold.hpp
-@@ -0,0 +1,31 @@
++++ w/src/render/StartupHold.hpp
+@@ -0,0 +1,33 @@
 +#pragma once
 +
 +#include "../desktop/DesktopTypes.hpp"
@@ -152,7 +162,9 @@ Not yet upstream.
 +#include <string>
 +#include <vector>
 +
-+class CEventLoopTimer;
++namespace EventLoop {
++    class CEventLoopTimer;
++}
 +
 +namespace Render {
 +    // misc:startup_hold_layer: from the first frame on, a monitor that still shows a picture from before us,
@@ -167,7 +179,7 @@ Not yet upstream.
 +      private:
 +        void                       timeOut();
 +
-+        SP<CEventLoopTimer>        m_timeout;
++        SP<EventLoop::CEventLoopTimer> m_timeout;
 +        std::vector<PHLMONITORREF> m_released;
 +        size_t                     m_level = 0;
 +        std::string                m_namespace;

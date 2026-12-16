@@ -12,8 +12,10 @@ deferred pass refreshed.
 
 Not yet upstream.
 
---- a/src/config/shared/monitor/MonitorRule.cpp
-+++ b/src/config/shared/monitor/MonitorRule.cpp
+diff --git i/src/config/shared/monitor/MonitorRule.cpp w/src/config/shared/monitor/MonitorRule.cpp
+index 304250157..ec6a3086b 100644
+--- i/src/config/shared/monitor/MonitorRule.cpp
++++ w/src/config/shared/monitor/MonitorRule.cpp
 @@ -26,8 +26,9 @@ eMonitorRuleComparisonResult CMonitorRule::compare(const CMonitorRule& other) co
      const auto SAME_AUTO_DIR  = m_autoDir == other.m_autoDir;
      const auto SAME_RESERVED  = m_reservedArea == other.m_reservedArea;
@@ -25,8 +27,10 @@ Not yet upstream.
          return COMPARISON_SOFT_MISMATCH;
  
      return COMPARISON_FULL_MATCH;
---- a/src/config/shared/monitor/MonitorRuleManager.cpp
-+++ b/src/config/shared/monitor/MonitorRuleManager.cpp
+diff --git i/src/config/shared/monitor/MonitorRuleManager.cpp w/src/config/shared/monitor/MonitorRuleManager.cpp
+index 0bbcd5717..1d12cdcb6 100644
+--- i/src/config/shared/monitor/MonitorRuleManager.cpp
++++ w/src/config/shared/monitor/MonitorRuleManager.cpp
 @@ -186,6 +186,13 @@ void CMonitorRuleManager::ensureMonitorStatus() {
              m->m_activeMonitorRule.m_disabled ? m->onDisconnect() : m->onConnect(true);
      }

@@ -10,9 +10,11 @@ Start at 1, past the 5-frame buffer, when the zoom-in would not animate.
 
 Not yet upstream.
 
---- a/src/output/Monitor.cpp
-+++ b/src/output/Monitor.cpp
-@@ -117,8 +117,12 @@ void CMonitor::onConnect(bool noRule) {
+diff --git i/src/output/Monitor.cpp w/src/output/Monitor.cpp
+index 5e5f510ab..29d445a00 100644
+--- i/src/output/Monitor.cpp
++++ w/src/output/Monitor.cpp
+@@ -120,8 +120,12 @@ void CMonitor::onConnect(bool noRule) {
      Event::bus()->m_events.monitor.preAdded.emit(m_self.lock());
      CScopeGuard x = {[]() { State::monitorLayoutController()->arrange(); }};
  
@@ -25,5 +27,5 @@ Not yet upstream.
 +    m_zoomAnimProgress->setValueAndWarp(ZOOMIN ? 0.F : 1.F);
 +    m_zoomAnimFrameCounter = ZOOMIN ? 0 : 5;
  
-     g_pEventLoopManager->doLater([] {
+     EventLoop::mgr()->doLater([] {
          State::Workspace::placementController()->ensurePersistentWorkspacesPresent(

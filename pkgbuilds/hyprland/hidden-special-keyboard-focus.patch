@@ -1,6 +1,8 @@
---- a/src/output/Monitor.cpp
-+++ b/src/output/Monitor.cpp
-@@ -1452,6 +1452,16 @@
+diff --git i/src/output/Monitor.cpp w/src/output/Monitor.cpp
+index 29d445a00..a8c1e5803 100644
+--- i/src/output/Monitor.cpp
++++ w/src/output/Monitor.cpp
+@@ -1460,6 +1460,16 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
  
      const auto POLDSPECIAL = m_activeSpecialWorkspace;
  
@@ -8,7 +10,7 @@
 +    // special workspace just hidden, so keys typed on an empty workspace went to a window nobody could see
 +    const auto refocus = [&]() {
 +        const auto PSURFACE = Desktop::focusState()->surface();
-+        g_pInputManager->refocus();
++        Input::mgr()->refocus();
 +        if (const auto PWINDOW = Desktop::focusState()->window();
 +            POLDSPECIAL && PWINDOW && PWINDOW->m_workspace == POLDSPECIAL && Desktop::focusState()->surface() == PSURFACE)
 +            Desktop::focusState()->rawWindowFocus(nullptr, Desktop::FOCUS_REASON_TOGGLE_SPECIAL_WORKSPACE);
@@ -16,21 +18,21 @@
 +
      setSpecialWorkspaceVisualState(!!pWorkspace);
  
-     g_pHyprRenderer->damageMonitor(m_self.lock());
-@@ -1484,7 +1494,7 @@
-             if (const auto PLAST = m_activeWorkspace->getLastFocusedWindow(); PLAST)
-                 Desktop::focusState()->fullWindowFocus(PLAST, Desktop::FOCUS_REASON_TOGGLE_SPECIAL_WORKSPACE);
+     Render::renderer()->damageMonitor(m_self.lock());
+@@ -1496,7 +1506,7 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
+                         static_cast<Desktop::eFocusReason>(Desktop::FOCUS_REASON_TOGGLE_SPECIAL_WORKSPACE | Desktop::FOCUS_REASON_SWITCH_TO_WINDOW_HARD) :
+                         Desktop::FOCUS_REASON_TOGGLE_SPECIAL_WORKSPACE);
              else
--                g_pInputManager->refocus();
+-                Input::mgr()->refocus();
 +                refocus();
          }
  
          Animation::Workspace::setFullscreenFadeAnimation(
-@@ -1594,7 +1604,7 @@
-         if (const auto PLAST = pWorkspace->getLastFocusedWindow(); PLAST)
-             Desktop::focusState()->fullWindowFocus(PLAST, Desktop::FOCUS_REASON_TOGGLE_SPECIAL_WORKSPACE);
+@@ -1610,7 +1620,7 @@ void CMonitor::setSpecialWorkspace(const PHLWORKSPACE& pWorkspace, eWorkspaceCha
+                     static_cast<Desktop::eFocusReason>(Desktop::FOCUS_REASON_TOGGLE_SPECIAL_WORKSPACE | Desktop::FOCUS_REASON_SWITCH_TO_WINDOW_HARD) :
+                     Desktop::FOCUS_REASON_TOGGLE_SPECIAL_WORKSPACE);
          else
--            g_pInputManager->refocus();
+-            Input::mgr()->refocus();
 +            refocus();
      }
  

@@ -1,7 +1,9 @@
---- a/src/render/OpenGL.cpp
-+++ b/src/render/OpenGL.cpp
-@@ -460,14 +460,20 @@ CHyprOpenGLImpl::CHyprOpenGLImpl() : m_drmFD(g_pCompositor->m_drmRenderNode.fd >
- CHyprOpenGLImpl::~CHyprOpenGLImpl() {
+diff --git i/src/render/OpenGL.cpp w/src/render/OpenGL.cpp
+index ff9276091..b3504fa61 100644
+--- i/src/render/OpenGL.cpp
++++ w/src/render/OpenGL.cpp
+@@ -490,14 +490,20 @@ CHyprOpenGLImpl::~CHyprOpenGLImpl() {
+ 
      m_monitorBGFBs.clear();
  
 +    // Release the context before destroying it and terminating the display:

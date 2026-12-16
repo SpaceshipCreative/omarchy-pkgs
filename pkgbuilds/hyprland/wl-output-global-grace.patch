@@ -15,9 +15,11 @@ does.
 
 Not yet upstream.
 
---- a/src/managers/ProtocolManager.cpp
-+++ b/src/managers/ProtocolManager.cpp
-@@ -94,6 +94,8 @@
+diff --git i/src/protocols/ProtocolManager.cpp w/src/protocols/ProtocolManager.cpp
+index 2d088b6d3..a2b07644c 100644
+--- i/src/protocols/ProtocolManager.cpp
++++ w/src/protocols/ProtocolManager.cpp
+@@ -102,6 +102,8 @@ UP<CProtocolManager>& PROTO::mgr() {
  // them server-side makes each client's in-flight wl_output.release an "invalid object"
  // protocol error, fatally disconnecting every bound client (mass client kill on a fast
  // monitor unplug/replug, e.g. a power blip on an external screen).
@@ -26,7 +28,7 @@ Not yet upstream.
  static void retireOutputGlobal(const std::string& name) {
      if (!PROTO::outputs.contains(name))
          return;
-@@ -104,8 +106,7 @@ static void retireOutputGlobal(const std::string& name) {
+@@ -112,8 +114,7 @@ static void retireOutputGlobal(const std::string& name) {
      if (!old->isDefunct())
          old->remove();
  
@@ -36,13 +38,15 @@ Not yet upstream.
  }
  
  void CProtocolManager::onMonitorModeChange(PHLMONITOR pMonitor) {
---- a/src/protocols/core/Output.cpp
-+++ b/src/protocols/core/Output.cpp
+diff --git i/src/protocols/core/Output.cpp w/src/protocols/core/Output.cpp
+index 2dd29fdc4..0698d24b3 100644
+--- i/src/protocols/core/Output.cpp
++++ w/src/protocols/core/Output.cpp
 @@ -2,6 +2,7 @@
  #include "Compositor.hpp"
  #include "../../Compositor.hpp"
  #include "../../output/Monitor.hpp"
-+#include "../../managers/eventLoop/EventLoopManager.hpp"
++#include "../../eventLoop/EventLoopManager.hpp"
  
  CWLOutputResource::CWLOutputResource(SP<CWlOutput> resource_, PHLMONITOR pMonitor, WP<CWLOutputProtocol> owner) : m_monitor(pMonitor), m_owner(owner), m_resource(resource_) {
      if UNLIKELY (!good())
@@ -51,8 +55,8 @@ Not yet upstream.
  }
  
 +CWLOutputProtocol::~CWLOutputProtocol() {
-+    if (m_removeTimer && g_pEventLoopManager)
-+        g_pEventLoopManager->removeTimer(m_removeTimer);
++    if (m_removeTimer && EventLoop::mgr())
++        EventLoop::mgr()->removeTimer(m_removeTimer);
 +}
 +
  void CWLOutputProtocol::bindManager(wl_client* client, void* data, uint32_t ver, uint32_t id) {
@@ -100,33 +104,37 @@ Not yet upstream.
 +    // is announced, so a monitor that comes and goes within a roundtrip (a flapping connector
 +    // or a quick replug) would take every client down. Keep the global alive long enough for
 +    // those binds to land, as wlroots does.
-+    m_removeTimer = makeShared<CEventLoopTimer>(
++    m_removeTimer = makeShared<EventLoop::CEventLoopTimer>(
 +        std::chrono::seconds(5),
-+        [self = m_self](SP<CEventLoopTimer> timer, void* data) {
++        [self = m_self](SP<EventLoop::CEventLoopTimer> timer, void* data) {
 +            const auto PSELF = self.lock();
 +            if (!PSELF)
 +                return;
 +
-+            g_pEventLoopManager->removeTimer(timer);
++            EventLoop::mgr()->removeTimer(timer);
 +            PSELF->m_removeTimer.reset();
 +            PSELF->dropIfUnused();
 +        },
 +        nullptr);
-+    g_pEventLoopManager->addTimer(m_removeTimer);
++    EventLoop::mgr()->addTimer(m_removeTimer);
  }
  
  bool CWLOutputProtocol::isDefunct() {
---- a/src/protocols/core/Output.hpp
-+++ b/src/protocols/core/Output.hpp
-@@ -7,6 +7,7 @@
+diff --git i/src/protocols/core/Output.hpp w/src/protocols/core/Output.hpp
+index 094b63147..8145750c3 100644
+--- i/src/protocols/core/Output.hpp
++++ w/src/protocols/core/Output.hpp
+@@ -7,6 +7,9 @@
  #include "../../helpers/signal/Signal.hpp"
  
  class CWLOutputProtocol;
-+class CEventLoopTimer;
++namespace EventLoop {
++    class CEventLoopTimer;
++}
  
  class CWLOutputResource {
    public:
-@@ -32,6 +33,7 @@ class CWLOutputResource {
+@@ -32,6 +35,7 @@ class CWLOutputResource {
  class CWLOutputProtocol : public IWaylandProtocol {
    public:
      CWLOutputProtocol(const wl_interface* iface, const int& ver, const std::string& name, PHLMONITOR pMonitor);
@@ -134,7 +142,7 @@ Not yet upstream.
  
      virtual void                       bindManager(wl_client* client, void* data, uint32_t ver, uint32_t id);
  
-@@ -41,7 +43,7 @@ class CWLOutputProtocol : public IWaylandProtocol {
+@@ -41,7 +45,7 @@ class CWLOutputProtocol : public IWaylandProtocol {
      PHLMONITORREF                      m_monitor;
      WP<CWLOutputProtocol>              m_self;
  
@@ -143,7 +151,7 @@ Not yet upstream.
      void remove();
      bool isDefunct();         // true if above was called
      bool hasBoundResources(); // true if any client still holds a wl_output resource of ours
-@@ -52,11 +54,13 @@ class CWLOutputProtocol : public IWaylandProtocol {
+@@ -52,11 +56,13 @@ class CWLOutputProtocol : public IWaylandProtocol {
  
    private:
      void destroyResource(CWLOutputResource* resource);
@@ -153,11 +161,11 @@ Not yet upstream.
      std::vector<SP<CWLOutputResource>> m_outputs;
      bool                               m_defunct = false;
      std::string                        m_name    = "";
-+    SP<CEventLoopTimer>                m_removeTimer; // set while removed clients may still be binding us
++    SP<EventLoop::CEventLoopTimer>     m_removeTimer; // set while removed clients may still be binding us
  
      struct {
          CHyprSignalListener modeChanged;
-@@ -70,6 +74,6 @@ namespace PROTO {
+@@ -70,6 +76,6 @@ namespace PROTO {
      // defunct globals that are gone but not yet unref'd by all clients. Destroying their
      // still-bound resources server-side would fatally error the clients ("invalid object"
      // on their in-flight wl_output.release); they are kept here until every client has

@@ -1,0 +1,38 @@
+pkgname=hyprgraphics
+pkgver=0.8.0.r7.g7b614d2
+pkgrel=1
+pkgdesc='hyprland graphics resources and utilities'
+arch=(x86_64 aarch64)
+url="https://github.com/hyprwm/$pkgname"
+license=(BSD-3-Clause)
+depends=(cairo
+         file libmagic.so
+         libgcc 'libstdc++' glibc
+         giflib
+         hyprutils libhyprutils.so
+         libjpeg-turbo libjpeg.so
+         libjxl libjxl.so libjxl_threads.so
+         libpng
+         librsvg
+         libwebp libwebp.so
+         libglvnd
+         pango libpangocairo-1.0.so
+         pixman)
+makedepends=(cmake git ninja)
+provides=(libhyprgraphics.so)
+_commit=7b614d2205e799230b7601951909fd9970da8d9e
+source=("$pkgname::git+$url.git#commit=$_commit")
+sha256sums=('SKIP')
+
+build() {
+  cmake -S "$pkgname" -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_SKIP_RPATH=ON
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm0644 "$pkgname/LICENSE" -t "$pkgdir/usr/share/licenses/$pkgname/"
+}
